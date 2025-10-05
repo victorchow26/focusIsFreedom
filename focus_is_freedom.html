@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Focus Is Freedom</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      color: #e0e0e0;
+      background: linear-gradient(160deg, #0d0d0d, #1a2238);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    h1 {
+      font-weight: 300;
+      margin-bottom: 20px;
+      letter-spacing: 2px;
+      color: #b0b0b0;
+    }
+    #timerDisplay {
+      font-size: 6rem;
+      margin: 20px;
+    }
+    input, button, textarea {
+      background: #22283a;
+      border: 1px solid #333a52;
+      color: #e0e0e0;
+      font-size: 1rem;
+      padding: 10px;
+      border-radius: 6px;
+      outline: none;
+      margin: 5px;
+    }
+    button:hover {
+      background: #2e3550;
+      cursor: pointer;
+    }
+    #focusInput {
+      width: 320px;
+      height: 70px;
+      resize: none;
+      margin-top: 15px;
+    }
+    #sessionLog {
+      position: absolute;
+      bottom: 30px;
+      width: 90%;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 15px;
+      font-size: 0.9rem;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    #sessionLog h3 {
+      margin-top: 0;
+      font-weight: 400;
+      font-size: 1rem;
+      color: #9da7c1;
+    }
+  </style>
+</head>
+<body>
+  <h1>Focus is Freedom</h1>
+
+  <div>
+    <input type="number" id="minutesInput" value="60" min="1" style="width:80px;">
+    <button id="startBtn">Start</button>
+    <button id="stopBtn">Stop</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <div id="timerDisplay">00:00</div>
+
+  <textarea id="focusInput" placeholder="What are you focusing on? (or list tasks)"></textarea>
+
+  <audio id="bellSound" src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg"></audio>
+
+  <div id="sessionLog">
+    <h3>Session Log</h3>
+    <div id="logEntries"></div>
+  </div>
+
+  <script>
+    let timerId = null;
+    let secondsLeft = 0;
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const minutesInput = document.getElementById('minutesInput');
+    const focusInput = document.getElementById('focusInput');
+    const logEntries = document.getElementById('logEntries');
+    const bellSound = document.getElementById('bellSound');
+
+    // Load session log from localStorage
+    let sessions = JSON.parse(localStorage.getItem('focusSessions')) || [];
+    renderLog();
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function tick() {
+      if (secondsLeft <= 0) {
+        clearInterval(timerId);
+        timerId = null;
+        bellSound.play();
+        autoLogSession();
+        timerDisplay.textContent = "00:00";
+        return;
+      }
+      secondsLeft--;
+      timerDisplay.textContent = formatTime(secondsLeft);
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (timerId) return;
+      const mins = parseInt(minutesInput.value);
+      if (isNaN(mins) || mins <= 0) return;
+      secondsLeft = mins * 60;
+      timerDisplay.textContent = formatTime(secondsLeft);
+      timerId = setInterval(tick, 1000);
+    });
+
+    stopBtn.addEventListener('click', () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      clearInterval(timerId);
+      timerId = null;
+      secondsLeft = 0;
+      timerDisplay.textContent = "00:00";
+    });
+
+    function autoLogSession() {
+      const mins = parseInt(minutesInput.value);
+      const focusText = focusInput.value.trim() || "Unnamed Focus";
+      const date = new Date();
+      const entry = `${date.toLocaleDateString()} – ${mins} min – ${focusText}`;
+      sessions.unshift(entry);
+      sessions = sessions.slice(0, 10); // keep last 10 sessions
+      localStorage.setItem('focusSessions', JSON.stringify(sessions));
+      renderLog();
+    }
+
+    function renderLog() {
+      logEntries.innerHTML = sessions.map(e => `<div>• ${e}</div>`).join('');
+    }
+  </script>
+</body>
+</html>
